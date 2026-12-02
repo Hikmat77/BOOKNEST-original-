@@ -1,5 +1,6 @@
 using Domain.Interfaces;
 using Domain.Models;
+using Domain.Filters;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,18 +28,64 @@ public class AuthorRepository(AppDbContext appDbContext) : IAuthorReporisotories
         return res > 0;
     }
 
-    public async Task<Author> GetAuthorAsync(int id)
+    public async Task<bool> DeactivateAuthorAsync(int id)
     {
         var author = await _context.Authors.FirstOrDefaultAsync(x => x.Id == id);
-        return author ?? new();
+        if (author is null)
+        {
+            return false;
+        }
+
+        if (!author.IsActive)
+        {
+            return true;
+        }
+
+        author.IsActive = false;
+        return await _context.SaveChangesAsync() > 0;
     }
 
-    public async Task<List<Author>> GetAuthorsAsync()
+    public async Task<Author?> GetAuthorAsync(int id)
     {
         return await _context.Authors
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id);
+    }
+
+    public async Task<PagedResult<Author>> GetAuthorsAsync(AuthorFilter filter)
+    {
+        var query = _context.Authors
+            .AsNoTracking()
             .Include(x => x.Books)
             .ThenInclude(x => x.Genres)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Fullname))
+        {
+            var fullname = filter.Fullname.Trim();
+            query = query.Where(x => x.Fullname.Contains(fullname));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Country))
+        {
+            var country = filter.Country.Trim();
+            query = query.Where(x => x.Country.Contains(country));
+        }
+
+        if (filter.IsActive.HasValue)
+        {
+            query = query.Where(x => x.IsActive == filter.IsActive.Value);
+        }
+
+        var totalCount = await query.CountAsync();
+        var skip = (int)Math.Min((long)(filter.PageNumber - 1) * filter.PageSize, int.MaxValue);
+        var items = await query
+            .OrderBy(x => x.Id)
+            .Skip(skip)
+            .Take(filter.PageSize)
             .ToListAsync();
+
+        return new PagedResult<Author>(items, totalCount, filter.PageNumber, filter.PageSize);
     }
 
     public async Task<bool> UpdateAuthorAsync(Author author)
@@ -49,6 +96,7 @@ public class AuthorRepository(AppDbContext appDbContext) : IAuthorReporisotories
             existingAuthor.Fullname = author.Fullname;
             existingAuthor.Country = author.Country;
             existingAuthor.BirthYear = author.BirthYear;
+            existingAuthor.IsActive = author.IsActive;
         }
         var res = await _context.SaveChangesAsync();
         return res > 0;

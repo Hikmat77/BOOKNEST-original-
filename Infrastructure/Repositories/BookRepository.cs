@@ -1,5 +1,6 @@
 using Domain.Interfaces;
 using Domain.Models;
+using Domain.Filters;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,27 +34,73 @@ public class BookRepository(AppDbContext appDbContext) : IBookRepositories
         return res > 0;
     }
 
-    public async Task<Book> GetBookAsync(int id)
+    public async Task<bool> DeactivateBookAsync(int id)
     {
-        var book = await _context.Books
+        var book = await _context.Books.FirstOrDefaultAsync(x => x.Id == id);
+        if (book is null)
+        {
+            return false;
+        }
+
+        if (!book.IsActive)
+        {
+            return true;
+        }
+
+        book.IsActive = false;
+        return await _context.SaveChangesAsync() > 0;
+    }
+
+    public async Task<Book?> GetBookAsync(int id)
+    {
+        return await _context.Books
             .Include(x => x.Genres)
             .FirstOrDefaultAsync(x => x.Id == id);
-        return book ?? new();
     }
 
-    public async Task<List<Book>> GetBooksAsync()
+    public async Task<PagedResult<Book>> GetBooksAsync(BookFilter filter)
     {
-        return await _context.Books
+        var query = _context.Books
+            .AsNoTracking()
             .Include(x => x.Genres)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Title))
+        {
+            var title = filter.Title.Trim();
+            query = query.Where(x => x.Title.Contains(title));
+        }
+
+        if (filter.AuthorId.HasValue)
+        {
+            query = query.Where(x => x.AuthorId == filter.AuthorId.Value);
+        }
+
+        if (filter.GenreId.HasValue)
+        {
+            query = query.Where(x => x.Genres.Any(g => g.Id == filter.GenreId.Value));
+        }
+
+        if (filter.IsActive.HasValue)
+        {
+            query = query.Where(x => x.IsActive == filter.IsActive.Value);
+        }
+
+        var totalCount = await query.CountAsync();
+        var skip = (int)Math.Min((long)(filter.PageNumber - 1) * filter.PageSize, int.MaxValue);
+        var items = await query
+            .OrderBy(x => x.Id)
+            .Skip(skip)
+            .Take(filter.PageSize)
             .ToListAsync();
+
+        return new PagedResult<Book>(items, totalCount, filter.PageNumber, filter.PageSize);
     }
 
-    public async Task<List<Book>> GetBooksByAuthorIdAsync(int authorid)
+    public async Task<PagedResult<Book>> GetBooksByAuthorIdAsync(int authorid, BookFilter filter)
     {
-        return await _context.Books
-            .Include(x => x.Genres)
-            .Where(x => x.AuthorId == authorid)
-            .ToListAsync();
+        filter.AuthorId = authorid;
+        return await GetBooksAsync(filter);
     }
 
     public async Task<bool> UpdateBookAsync(Book book, List<int> genreIds)
@@ -71,6 +118,7 @@ public class BookRepository(AppDbContext appDbContext) : IBookRepositories
             existingBook.Title = book.Title;
             existingBook.PublishedYear = book.PublishedYear;
             existingBook.TotalCopies = book.TotalCopies;
+            existingBook.IsActive = book.IsActive;
             existingBook.Genres = genres;
         }
         var res = await _context.SaveChangesAsync();

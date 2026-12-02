@@ -2,6 +2,7 @@ using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 
@@ -35,44 +36,67 @@ public class AuthorServices(
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
     }
 
+    public async Task<ApiResponse<bool>> DeactivateAuthorAsync(int id)
+    {
+        var res = await repository.DeactivateAuthorAsync(id);
+        return res
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Deactivated!", res)
+        : new ApiResponse<bool>(HttpStatusCode.NotFound, "No author with given id.", res);
+    }
+
     public async Task<ApiResponse<AuthorDto>> GetAuthorAsync(int id)
     {
         var author = await repository.GetAuthorAsync(id);
+        if (author is null)
+        {
+            return ApiResponse<AuthorDto>.FailureResponse(
+                HttpStatusCode.NotFound,
+                "No author with given id.");
+        }
+
         var res = new AuthorDto()
         {
             Id = author.Id,
             Fullname = author.Fullname,
             Country = author.Country,
-            BirthYear = author.BirthYear
+            BirthYear = author.BirthYear,
+            IsActive = author.IsActive
         };
         return new ApiResponse<AuthorDto>(HttpStatusCode.OK, "Author with given id.", res);
     }
 
-    public async Task<ApiResponse<List<AuthorDto>>> GetAuthorsAsync()
+    public async Task<PagedResponse<AuthorDto>> GetAuthorsAsync(AuthorFilter filter)
     {
-        var authors = await repository.GetAuthorsAsync();
-        var res = authors.Select(x=>new AuthorDto()
+        var authors = await repository.GetAuthorsAsync(filter);
+        var items = authors.Items.Select(x=>new AuthorDto()
         {
             Id = x.Id,
             Fullname = x.Fullname,
             Country = x.Country,
-            BirthYear = x.BirthYear
+            BirthYear = x.BirthYear,
+            IsActive = x.IsActive
         }).ToList();
-        return new ApiResponse<List<AuthorDto>>(HttpStatusCode.OK, "List of authors.", res);
+        return new PagedResponse<AuthorDto>(
+            items,
+            authors.TotalCount,
+            authors.PageNumber,
+            authors.PageSize,
+            "List of authors.");
     }
 
-    public async Task<ApiResponse<List<AuthorWithBooks>>> GetAuthorsWithBooksAsync()
+    public async Task<PagedResponse<AuthorWithBooks>> GetAuthorsWithBooksAsync(AuthorFilter filter)
     {
-        var authors = await repository.GetAuthorsAsync();
-        var res = new List<AuthorWithBooks>();
-        foreach (var x in authors)
+        var authors = await repository.GetAuthorsAsync(filter);
+        var items = new List<AuthorWithBooks>();
+        foreach (var x in authors.Items)
         {
-            res.Add(new AuthorWithBooks()
+            items.Add(new AuthorWithBooks()
             {
                 Id = x.Id,
                 Fullname = x.Fullname,
                 Country = x.Country,
                 BirthYear = x.BirthYear,
+                IsActive = x.IsActive,
                 Books = x.Books.Select(b=>new BookDto()
                 {
                     Id = b.Id,
@@ -80,6 +104,7 @@ public class AuthorServices(
                     PublishedYear = b.PublishedYear,
                     TotalCopies = b.TotalCopies,
                     AuthorId = b.AuthorId,
+                    IsActive = b.IsActive,
                     Genres = b.Genres.Select(g => new GenreDto()
                     {
                         Id = g.Id,
@@ -88,7 +113,12 @@ public class AuthorServices(
                 }).ToList()
             });
         }
-        return new ApiResponse<List<AuthorWithBooks>>(HttpStatusCode.OK, "List of authors with books.", res);
+        return new PagedResponse<AuthorWithBooks>(
+            items,
+            authors.TotalCount,
+            authors.PageNumber,
+            authors.PageSize,
+            "List of authors with books.");
     }
 
     public async Task<ApiResponse<bool>> UpdateAuthorAsync(int id, UpdateAuthorDto dto)
@@ -98,7 +128,8 @@ public class AuthorServices(
             Id = id,
             Fullname = dto.Fullname,
             Country = dto.Country,
-            BirthYear = dto.BirthYear
+            BirthYear = dto.BirthYear,
+            IsActive = dto.IsActive
         };
         var res = await repository.UpdateAuthorAsync(author);
         return res == true

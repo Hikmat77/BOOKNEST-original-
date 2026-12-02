@@ -8,4 +8,5 @@ public class Author
     public int BirthYear { get; set; }
 
     public List<Book> Books { get; set; } = [];
+    public bool IsActive { get; set; } = true;
 }

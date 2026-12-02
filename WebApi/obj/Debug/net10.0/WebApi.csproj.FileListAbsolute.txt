@@ -194,3 +194,11 @@ C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\obj\Debug\net10.0\refint\WebApi.
 C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\obj\Debug\net10.0\WebApi.pdb
 C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\obj\Debug\net10.0\WebApi.genruntimeconfig.cache
 C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\obj\Debug\net10.0\ref\WebApi.dll
+C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\bin\Debug\net10.0\Microsoft.AspNetCore.Authentication.JwtBearer.dll
+C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\bin\Debug\net10.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\bin\Debug\net10.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\bin\Debug\net10.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\bin\Debug\net10.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\bin\Debug\net10.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\firuz\OneDrive\Desktop\BOOKNEST\WebApi\bin\Debug\net10.0\System.IdentityModel.Tokens.Jwt.dll

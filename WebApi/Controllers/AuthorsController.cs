@@ -1,11 +1,14 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class AuthorsController(
     IAuthorService authorService,
@@ -29,10 +32,19 @@ public class AuthorsController(
     }
 
     [HttpDelete]
+    [Authorize(Roles = "Admin")]
     public async Task<ApiResponse<bool>> DeleteAuthor(int id)
     {
         _logger.LogInformation("DELETE api/Authors?id={id} {date}", id, DateTime.Now);
         return await service.DeleteAuthorAsync(id);
+    }
+
+    [HttpPatch("{id:int}/deactivate")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ApiResponse<bool>> DeactivateAuthor(int id)
+    {
+        _logger.LogInformation("PATCH api/Authors/{id}/deactivate {date}", id, DateTime.Now);
+        return await service.DeactivateAuthorAsync(id);
     }
 
     [HttpGet("{id:int}")]
@@ -43,16 +55,16 @@ public class AuthorsController(
     }
 
     [HttpGet]
-    public async Task<ApiResponse<List<AuthorDto>>> GetAuthors()
+    public async Task<PagedResponse<AuthorDto>> GetAuthors([FromQuery] AuthorFilter filter)
     {
         _logger.LogInformation("GET api/Authors {date}", DateTime.Now);
-        return await service.GetAuthorsAsync();
+        return await service.GetAuthorsAsync(filter);
     }
 
     [HttpGet("authors-with-books")]
-    public async Task<ApiResponse<List<AuthorWithBooks>>> GetAuthorsWithBooks()
+    public async Task<PagedResponse<AuthorWithBooks>> GetAuthorsWithBooks([FromQuery] AuthorFilter filter)
     {
         _logger.LogInformation("GET api/Authors/authors-with-books {date}", DateTime.Now);
-        return await service.GetAuthorsWithBooksAsync();
+        return await service.GetAuthorsWithBooksAsync(filter);
     }
 }

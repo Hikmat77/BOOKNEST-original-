@@ -1,11 +1,14 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class GenresController(
     IGenreService genreService,
@@ -29,10 +32,19 @@ public class GenresController(
     }
 
     [HttpDelete]
+    [Authorize(Roles = "Admin")]
     public async Task<ApiResponse<bool>> DeleteGenre(int id)
     {
         _logger.LogInformation("DELETE api/Genres?id={id} {date}", id, DateTime.Now);
         return await service.DeleteGenreAsync(id);
+    }
+
+    [HttpPatch("{id:int}/deactivate")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ApiResponse<bool>> DeactivateGenre(int id)
+    {
+        _logger.LogInformation("PATCH api/Genres/{id}/deactivate {date}", id, DateTime.Now);
+        return await service.DeactivateGenreAsync(id);
     }
 
     [HttpGet("{id:int}")]
@@ -43,9 +55,9 @@ public class GenresController(
     }
 
     [HttpGet]
-    public async Task<ApiResponse<List<GenreDto>>> GetGenres()
+    public async Task<PagedResponse<GenreDto>> GetGenres([FromQuery] GenreFilter filter)
     {
         _logger.LogInformation("GET api/Genres {date}", DateTime.Now);
-        return await service.GetGenresAsync();
+        return await service.GetGenresAsync(filter);
     }
 }
