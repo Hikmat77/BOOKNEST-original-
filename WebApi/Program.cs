@@ -3,22 +3,28 @@ using System.Text;
 using Application.Interfaces;
 using Application.Services;
 using Domain.Interfaces;
+using Domain.Models;
 using Infrastructure.Data;
 using Infrastructure.Repositories;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Microsoft.IdentityModel.Tokens;
+using Quartz;
 using Serilog;
 using Serilog.Events;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using WebAPI.Jobs;
 using WebAPI.Middlewares;
+using WebAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -51,8 +57,24 @@ if (string.IsNullOrWhiteSpace(jwtIssuer) ||
         "Configure Jwt:Issuer, Jwt:Audience and a positive Jwt:ExpireMinutes value.");
 }
 
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Identity ҲАТМАН пеш аз AddAuthentication
+builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddDefaultTokenProviders();
+
 builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddAuthentication(options =>
+    {
+        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
@@ -71,9 +93,9 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IBookRepositories, BookRepository>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IAuthorReporisotories, AuthorRepository>();
@@ -81,16 +103,43 @@ builder.Services.AddScoped<IAuthorService, AuthorServices>();
 builder.Services.AddScoped<IGenreRepositories, GenreRepository>();
 builder.Services.AddScoped<IGenreService, GenreService>();
 
-// Log.Logger = new LoggerConfiguration()
-//     .MinimumLevel.Information()
-//     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
-//     .Enrich.FromLogContext()
-//     .WriteTo.File("logs/Booknest.log", rollingInterval: RollingInterval.Day)
-//     .CreateLogger();
+var tajikTime = TimeZoneInfo.FindSystemTimeZoneById("Asia/Dushanbe");
 
-// builder.Host.UseSerilog();
+builder.Services.AddQuartz(q =>
+{
+    var jobKey = new JobKey(nameof(ReminderEmailJob));
+
+    q.AddJob<ReminderEmailJob>(opts => opts.WithIdentity(jobKey));
+
+    // Trigger 1: ҳар рӯз соати 16:09
+    q.AddTrigger(opts => opts
+        .ForJob(jobKey)
+        .WithIdentity("reminder-1609-trigger")
+        .UsingJobData("Subject", "Ёдраскунӣ аз BOOKNEST")
+        .UsingJobData("Message", "<p>Салом! Китоби навбатиатонро хонданро фаромӯш накунед.</p>")
+        // second minute hour day-of-month month day-of-week
+        .WithCronSchedule("0 17 14 * * ?", x => x.InTimeZone(tajikTime)));
+
+    // Trigger 2: ҳар рӯз соати 08:00
+    q.AddTrigger(opts => opts
+        .ForJob(jobKey)
+        .WithIdentity("reminder-0800-trigger")
+        .UsingJobData("Subject", "Субҳ бахайр!")
+        .UsingJobData("Message", "<p>Субҳ бахайр! Рӯзатон хуш гузарад.</p>")
+        .WithCronSchedule("0 0 8 * * ?", x => x.InTimeZone(tajikTime)));
+});
+
+builder.Services.AddQuartzHostedService(options =>
+{
+    options.WaitForJobsToComplete = true;
+});
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    await IdentitySeeder.SeedAsync(scope.ServiceProvider, app.Configuration);
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -98,6 +147,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();

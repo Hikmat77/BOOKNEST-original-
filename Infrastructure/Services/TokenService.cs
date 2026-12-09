@@ -11,7 +11,7 @@ public class TokenService(IConfiguration config)
 {
     private readonly IConfiguration _config = config;
 
-    public string CreateToken(AppUser user)
+    public string CreateToken(AppUser user, IList<string> roles)
     {
         var key = _config["Jwt:Key"]
             ?? throw new InvalidOperationException("Jwt:Key is not configured.");
@@ -25,12 +25,13 @@ public class TokenService(IConfiguration config)
             throw new InvalidOperationException("Jwt:ExpireMinutes must be greater than zero.");
         }
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.Username),
-            new Claim(ClaimTypes.Role, user.Role)
+            new(ClaimTypes.NameIdentifier, user.Id),
+            new(ClaimTypes.Name, user.UserName ?? string.Empty)
         };
+        foreach (var role in roles)
+            claims.Add(new Claim(ClaimTypes.Role, role));
 
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
