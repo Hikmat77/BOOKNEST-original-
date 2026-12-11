@@ -1,6 +1,50 @@
 @WebApi_HostAddress = http://localhost:5161
+@token = replace-with-jwt-token
+@userId = replace-with-user-id
+@resetToken = replace-with-reset-token
 
-GET {{WebApi_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register a user
+POST {{WebApi_HostAddress}}/api/v1/auth/register
+Content-Type: application/json
 
-###
+{
+  "username": "book.user",
+  "email": "book.user@example.com",
+  "password": "BookUser@12345",
+  "fullName": "Book User"
+}
+
+### Login
+POST {{WebApi_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "book.user",
+  "password": "BookUser@12345"
+}
+
+### Get books (v1)
+GET {{WebApi_HostAddress}}/api/v1/book
+Authorization: Bearer {{token}}
+
+### Get books (v2)
+GET {{WebApi_HostAddress}}/api/v2/book
+Authorization: Bearer {{token}}
+
+### Request a password reset email
+POST {{WebApi_HostAddress}}/api/v1/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "book.user@example.com"
+}
+
+### Reset the password (URL-decode the token copied from the reset link)
+POST {{WebApi_HostAddress}}/api/v1/auth/reset-password
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "token": "{{resetToken}}",
+  "newPassword": "NewBookUser@12345"
+}

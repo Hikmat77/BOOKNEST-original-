@@ -1,9 +1,13 @@
 {
   "version": 2,
-  "dgSpecHash": "C3Kt66tQ+nM=",
+  "dgSpecHash": "Ou4+crqb6kM=",
   "success": true,
   "projectFilePath": "C:\\Users\\firuz\\OneDrive\\Desktop\\BOOKNEST\\WebApi\\WebApi.csproj",
   "expectedPackageFiles": [
+    "C:\\Users\\firuz\\.nuget\\packages\\asp.versioning.abstractions\\10.2.1\\asp.versioning.abstractions.10.2.1.nupkg.sha512",
+    "C:\\Users\\firuz\\.nuget\\packages\\asp.versioning.http\\10.2.1\\asp.versioning.http.10.2.1.nupkg.sha512",
+    "C:\\Users\\firuz\\.nuget\\packages\\asp.versioning.mvc\\10.2.1\\asp.versioning.mvc.10.2.1.nupkg.sha512",
+    "C:\\Users\\firuz\\.nuget\\packages\\asp.versioning.mvc.apiexplorer\\10.2.1\\asp.versioning.mvc.apiexplorer.10.2.1.nupkg.sha512",
     "C:\\Users\\firuz\\.nuget\\packages\\humanizer.core\\2.14.1\\humanizer.core.2.14.1.nupkg.sha512",
     "C:\\Users\\firuz\\.nuget\\packages\\mailkit\\5.0.0\\mailkit.5.0.0.nupkg.sha512",
     "C:\\Users\\firuz\\.nuget\\packages\\microsoft.aspnetcore.authentication.jwtbearer\\10.0.4\\microsoft.aspnetcore.authentication.jwtbearer.10.0.4.nupkg.sha512",
@@ -60,5 +64,18 @@
     "C:\\Users\\firuz\\.nuget\\packages\\system.composition.typedparts\\9.0.0\\system.composition.typedparts.9.0.0.nupkg.sha512",
     "C:\\Users\\firuz\\.nuget\\packages\\system.identitymodel.tokens.jwt\\8.0.1\\system.identitymodel.tokens.jwt.8.0.1.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "У пакета \"Microsoft.AspNetCore.Identity.EntityFrameworkCore\" 10.0.4 есть известная уязвимость https://github.com/advisories/GHSA-47j5-f64q-w7xc (уровень серьезности: средний)",
+      "projectPath": "C:\\Users\\firuz\\OneDrive\\Desktop\\BOOKNEST\\WebApi\\WebApi.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\firuz\\OneDrive\\Desktop\\BOOKNEST\\WebApi\\WebApi.csproj",
+      "libraryId": "Microsoft.AspNetCore.Identity.EntityFrameworkCore",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
 }

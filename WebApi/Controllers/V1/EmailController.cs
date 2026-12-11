@@ -2,22 +2,24 @@ using System.Net;
 using Application.DTOs.auth;
 using Application.Interfaces;
 using Application.Responses;
+using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebAPI.Controllers;
+namespace WebAPI.Controllers.V1;
 
 [ApiController]
-[Route("api/[controller]")]
+[Authorize]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/email")]
 public class EmailController(
     IEmailSender emailSender,
     ILogger<EmailController> logger) : ControllerBase
 {
     [HttpPost("send")]
-    [Authorize]
     public async Task<ApiResponse<string>> SendEmail(SendEmailRequest request)
     {
-        logger.LogInformation("POST api/Email/send {date}", DateTime.Now);
+        logger.LogInformation("POST api/email/send {date}", DateTime.Now);
         try
         {
             await emailSender.SendEmailAsync(request.To, request.Subject, request.Body);

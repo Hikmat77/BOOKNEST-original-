@@ -1,15 +1,17 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Asp.Versioning;
 using Domain.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebAPI.Controllers;
+namespace WebAPI.Controllers.V2;
 
 [ApiController]
 [Authorize]
-[Route("api/[controller]")]
+[ApiVersion("2.0")]
+[Route("api/v{version:apiVersion}/book")]
 public class BookController(
     IBookService bookService,
     ILogger<BookController> logger) : ControllerBase
@@ -20,14 +22,14 @@ public class BookController(
     [HttpPost]
     public async Task<ApiResponse<bool>> AddBook(CreateBookDto dto)
     {
-        _logger.LogInformation("POST api/Book {date}", DateTime.Now);
+        _logger.LogInformation("POST api/book {date}", DateTime.Now);
         return await service.AddBookAsync(dto);
     }
 
     [HttpPut("{id:int}")]
     public async Task<ApiResponse<bool>> UpdateBook(int id, UpdateBookDto dto)
     {
-        _logger.LogInformation("PUT api/Book/{id} {date}", id, DateTime.Now);
+        _logger.LogInformation("PUT api/book/{id} {date}", id, DateTime.Now);
         return await service.UpdateBookAsync(id, dto);
     }
 
@@ -35,7 +37,7 @@ public class BookController(
     [Authorize(Roles = "Admin")]
     public async Task<ApiResponse<bool>> DeleteBook(int id)
     {
-        _logger.LogInformation("DELETE api/Book?id={id} {date}", id, DateTime.Now);
+        _logger.LogInformation("DELETE api/book?id={id} {date}", id, DateTime.Now);
         return await service.DeleteBookAsync(id);
     }
 
@@ -43,21 +45,21 @@ public class BookController(
     [Authorize(Roles = "Admin")]
     public async Task<ApiResponse<bool>> DeactivateBook(int id)
     {
-        _logger.LogInformation("PATCH api/Book/{id}/deactivate {date}", id, DateTime.Now);
+        _logger.LogInformation("PATCH api/book/{id}/deactivate {date}", id, DateTime.Now);
         return await service.DeactivateBookAsync(id);
     }
 
     [HttpGet("{id:int}")]
     public async Task<ApiResponse<BookDto>> GetBook(int id)
     {
-        _logger.LogInformation("GET api/Book/{id} {date}", id, DateTime.Now);
+        _logger.LogInformation("GET api/book/{id} {date}", id, DateTime.Now);
         return await service.GetBookAsync(id);
     }
 
     [HttpGet]
     public async Task<PagedResponse<BookDto>> GetBooks([FromQuery] BookFilter filter)
     {
-        _logger.LogInformation("GET api/Book {date}", DateTime.Now);
+        _logger.LogInformation("GET api/book {date}", DateTime.Now);
         return await service.GetBooksAsync(filter);
     }
 
@@ -66,7 +68,7 @@ public class BookController(
         int authorId,
         [FromQuery] BookFilter filter)
     {
-        _logger.LogInformation("GET api/Book/by-author/{authorId} {date}", authorId, DateTime.Now);
+        _logger.LogInformation("GET api/book/by-author/{authorId} {date}", authorId, DateTime.Now);
         return await service.GetBooksByAuthorIdAsync(authorId, filter);
     }
 }

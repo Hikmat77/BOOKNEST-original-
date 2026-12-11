@@ -1,16 +1,18 @@
 using System.Net;
 using Application.DTOs.auth;
 using Application.Interfaces;
+using Asp.Versioning;
 using Domain.Models;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebAPI.Controllers;
+namespace WebAPI.Controllers.V2;
 
 [ApiController]
-[Route("api/auth")]
+[ApiVersion("2.0")]
+[Route("api/v{version:apiVersion}/auth")]
 public class AuthController(
     UserManager<AppUser> userManager,
     SignInManager<AppUser> signInManager,
@@ -24,7 +26,7 @@ public class AuthController(
     private readonly IEmailSender _emailSender = emailSender;
     private readonly IConfiguration _configuration = configuration;
 
-    // POST api/auth/register
+    // POST api/v1/auth/register
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
@@ -60,7 +62,7 @@ public class AuthController(
         });
     }
 
-    // POST api/auth/login
+    // POST api/v1/auth/login
     [HttpPost("login")]
     public async Task<IActionResult> Login(AuthRequest request)
     {
@@ -85,7 +87,7 @@ public class AuthController(
         return Ok(new AuthResponse { Token = token });
     }
 
-    // POST api/auth/logout
+    // POST api/v1/auth/logout
     [Authorize]
     [HttpPost("logout")]
     public IActionResult Logout()
@@ -93,7 +95,7 @@ public class AuthController(
         return Ok(new { message = "Logged out. Delete the token on the client." });
     }
 
-    // POST api/auth/forgot-password
+    // POST api/v1/auth/forgot-password
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request)
     {
@@ -116,7 +118,7 @@ public class AuthController(
         return Ok(new { message = sameResponse });
     }
 
-    // POST api/auth/reset-password
+    // POST api/v1/auth/reset-password
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
     {

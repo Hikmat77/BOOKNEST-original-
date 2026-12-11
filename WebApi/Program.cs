@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text;
 using Application.Interfaces;
 using Application.Services;
+using Asp.Versioning;
 using Domain.Interfaces;
 using Domain.Models;
 using Infrastructure.Data;
@@ -25,6 +26,35 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy.WithOrigins(
+            builder.Configuration["Frontend:BaseUrl"]!)
+            .AllowAnyMethod()
+            .AllowAnyHeader()
+            .SetPreflightMaxAge(TimeSpan.FromMinutes(10));
+    });
+});
+
+builder.Services.AddApiVersioning(options =>
+{
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.ReportApiVersions = true;
+    options.ApiVersionReader = new UrlSegmentApiVersionReader();
+})
+.AddMvc()
+.AddApiExplorer(options =>
+{
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true;
+});
+
+builder.Services.AddMemoryCache();
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -33,6 +63,18 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "bearer",
         BearerFormat = "JWT",
         Description = "Paste the JWT token (the word Bearer is added automatically)"
+    });
+
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "BOOKNEST API",
+        Version = "v1"
+    });
+
+    options.SwaggerDoc("v2", new OpenApiInfo
+    {
+        Title = "BOOKNEST API",
+        Version = "v2"
     });
 
     options.OperationFilter<AuthorizeOperationFilter>();
@@ -118,7 +160,7 @@ builder.Services.AddQuartz(q =>
         .UsingJobData("Subject", "Ёдраскунӣ аз BOOKNEST")
         .UsingJobData("Message", "<p>Салом! Китоби навбатиатонро хонданро фаромӯш накунед.</p>")
         // second minute hour day-of-month month day-of-week
-        .WithCronSchedule("0 17 14 * * ?", x => x.InTimeZone(tajikTime)));
+        .WithCronSchedule("0 09 16 * * ?", x => x.InTimeZone(tajikTime)));
 
     // Trigger 2: ҳар рӯз соати 08:00
     q.AddTrigger(opts => opts
@@ -144,12 +186,18 @@ using (var scope = app.Services.CreateScope())
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "BOOKNEST API v1");
+        options.SwaggerEndpoint("/swagger/v2/swagger.json", "BOOKNEST API v2");
+    });
 }
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseRouting();
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
